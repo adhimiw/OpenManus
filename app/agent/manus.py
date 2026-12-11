@@ -2,18 +2,24 @@ from typing import Dict, List, Optional
 
 from pydantic import Field, model_validator
 
+
 try:
     from app.agent.browser import BrowserContextHelper
 except Exception:
-    from typing import Any
+    pass
+
     class BrowserContextHelper:
         """Placeholder — real impl needs browser-use + daytona."""
+
         def __init__(self, agent=None):
             pass
+
         async def __aenter__(self):
             return self
-        async def __aexit__(self, *a): 
+
+        async def __aexit__(self, *a):
             pass
+
 
 from app.agent.toolcall import ToolCallAgent
 from app.config import config

@@ -8,11 +8,13 @@ import base64
 import json
 from typing import Generic, Optional, TypeVar
 
+
 try:
     from browser_use import Browser as BrowserUseBrowser
     from browser_use import BrowserConfig
     from browser_use.browser.context import BrowserContext, BrowserContextConfig
     from browser_use.dom.service import DomService
+
     _BROWSER_USE_AVAILABLE = True
 except (ImportError, AttributeError) as _browser_import_err:
     _BROWSER_USE_AVAILABLE = False

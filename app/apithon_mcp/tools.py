@@ -4,7 +4,7 @@ Uses lazy imports to avoid heavy dependencies (browser-use, etc.)
 at module load time.
 """
 
-from typing import Any, Dict, Optional
+from typing import Dict, Optional
 
 from app.logger import logger
 
@@ -12,12 +12,14 @@ from app.logger import logger
 def _get_bridge():
     """Lazy-import the APITHON bridge."""
     from .bridge import ai_research, check_apithon, perplexity_search, web_scrape
+
     return ai_research, check_apithon, perplexity_search, web_scrape
 
 
 def _get_base():
     """Lazy-import OpenManus tool base classes."""
     from app.tool.base import BaseTool, ToolResult
+
     return BaseTool, ToolResult
 
 
@@ -25,14 +27,14 @@ class PerplexitySearch:
     """Deep research tool powered by Perplexity AI via APITHON."""
 
     name: str = "perplexity_search"
-    
+
     def __init__(self):
         pass
-    
-    @property 
+
+    @property
     def description(self) -> str:
         return "Perform deep web research using Perplexity AI. Use for complex questions requiring synthesis across multiple sources."
-    
+
     @property
     def parameters(self) -> Dict:
         return {
@@ -57,10 +59,12 @@ class PerplexitySearch:
             "required": ["query"],
         }
 
-    async def execute(self, query: str, max_results: int = 5, mode: str = "auto", **kwargs):
+    async def execute(
+        self, query: str, max_results: int = 5, mode: str = "auto", **kwargs
+    ):
         _, check, psearch, _ = _get_bridge()
         _, ToolResult = _get_base()
-        
+
         status = check()
         if not status.get("perplexity"):
             return ToolResult(
@@ -87,14 +91,14 @@ class MultiAISearch:
     """Multi-provider AI research across Gemini, Qwen, Claude, and Perplexity."""
 
     name: str = "multi_ai_search"
-    
+
     def __init__(self):
         pass
-    
+
     @property
     def description(self) -> str:
         return "Multi-provider AI research across Gemini, Perplexity, Qwen, Claude. Use for questions needing multiple AI perspectives."
-    
+
     @property
     def parameters(self) -> Dict:
         return {
@@ -119,10 +123,16 @@ class MultiAISearch:
             "required": ["query"],
         }
 
-    async def execute(self, query: str, providers: Optional[list] = None, delay_ms: int = 3000, **kwargs):
+    async def execute(
+        self,
+        query: str,
+        providers: Optional[list] = None,
+        delay_ms: int = 3000,
+        **kwargs,
+    ):
         airesearch, check, _, _ = _get_bridge()
         _, ToolResult = _get_base()
-        
+
         status = check()
         if not status.get("router"):
             return ToolResult(
@@ -151,14 +161,14 @@ class WebScrape:
     """Scrape a webpage with optional vision-based parsing."""
 
     name: str = "web_scrape_apithon"
-    
+
     def __init__(self):
         pass
-    
+
     @property
     def description(self) -> str:
         return "Scrape a webpage using APITHON's SmartScraper with optional vision-based screenshot parsing."
-    
+
     @property
     def parameters(self) -> Dict:
         return {
@@ -180,7 +190,7 @@ class WebScrape:
     async def execute(self, url: str, use_vision: bool = False, **kwargs):
         _, check, _, wscrape = _get_bridge()
         _, ToolResult = _get_base()
-        
+
         status = check()
         if not status.get("scraper"):
             return ToolResult(

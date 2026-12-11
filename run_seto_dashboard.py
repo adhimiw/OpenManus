@@ -1,14 +1,14 @@
 """
 Entry point: Run the Seto research dashboard with sub-controller.
- 
+
 Usage:
   python run_seto_dashboard.py         # Start dashboard on :8891
   python run_seto_dashboard.py --port 8891 --host 0.0.0.0
 """
 
 import argparse
-import asyncio
 import sys
+
 
 sys.path.insert(0, ".")
 
@@ -20,15 +20,16 @@ def main():
     args = parser.parse_args()
 
     # Bootstrap the sub-controller and dashboard
-    from app.apithon_mcp.sub_controller import get_sub_controller
     from app.apithon_mcp.seto_dashboard import run_dashboard
+    from app.apithon_mcp.sub_controller import get_sub_controller
 
     # Initialize sub-controller (singleton)
     sc = get_sub_controller()
     print(f"⚡ Sub-controller online: {sc}")
-    
+
     # Check APITHON availability
     from app.apithon_mcp.bridge import check_apithon
+
     status = check_apithon()
     print(f"🔌 APITHON protocols: { {k: '✓' if v else '✗' for k, v in status.items()} }")
 
