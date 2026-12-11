@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from app.apithon_mcp.bridge import check_apithon
 
+
 logger = logging.getLogger("seto_dashboard")
 
 # Will be set during app startup
@@ -49,6 +50,7 @@ class TaskResponse(BaseModel):
 
 # ── API Routes ─────────────────────────────────────
 
+
 @app.get("/", response_class=HTMLResponse)
 async def index():
     return HTMLResponse(INDEX_HTML)
@@ -74,16 +76,16 @@ async def api_status():
 async def run_research(req: ResearchRequest):
     if not sub_controller:
         raise HTTPException(status_code=500, detail="Sub-controller not initialized")
-    
+
     from app.apithon_mcp.sub_controller import AgentType
-    
+
     result = await sub_controller.dispatch(
         agent=AgentType.SETO,
         request=req.query,
         context={"providers": req.providers} if req.providers else {},
         timeout=req.timeout,
     )
-    
+
     lines = [
         "<div class='result-card'>",
         f"<h3>Result [{result.status}]</h3>",
@@ -98,7 +100,7 @@ async def run_research(req: ResearchRequest):
     if result.metadata:
         lines.append(f"<p class='meta'>Metadata: {json.dumps(result.metadata)}</p>")
     lines.append("</div>")
-    
+
     return HTMLResponse("\n".join(lines))
 
 
@@ -106,7 +108,7 @@ async def run_research(req: ResearchRequest):
 async def history_page():
     if not sub_controller:
         return HTMLResponse("<p>Sub-controller not initialized</p>")
-    
+
     items = sub_controller.get_history(20)
     cards = []
     for item in reversed(items):
@@ -279,6 +281,7 @@ setInterval(loadHistory, 15000);
 def run_dashboard(host: str = "127.0.0.1", port: int = 8891):
     """Run the Seto dashboard server."""
     import uvicorn
+
     logger.info(f"Starting Seto Dashboard on http://{host}:{port}")
     uvicorn.run(app, host=host, port=port, log_level="info")
 
@@ -286,5 +289,6 @@ def run_dashboard(host: str = "127.0.0.1", port: int = 8891):
 if __name__ == "__main__":
     # Bootstrap sub-controller
     from app.apithon_mcp.sub_controller import get_sub_controller
+
     sub_controller = get_sub_controller()
     run_dashboard()

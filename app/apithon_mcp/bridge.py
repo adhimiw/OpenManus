@@ -6,11 +6,11 @@ browser automation as native OpenManus agent tools. This bridge
 imports directly from the APITHON protocol modules (no subprocess).
 """
 
-import json
 import logging
 import os
 import sys
 from typing import Any, Dict, List, Optional
+
 
 logger = logging.getLogger("apithon_bridge")
 
@@ -43,24 +43,32 @@ def _lazy_import(module_name: str):
     try:
         if module_name == "perplexity" and _perplexity is None:
             import protocols.perplexity as p
+
             _perplexity = p
         elif module_name == "gemini" and _gemini is None:
             import protocols.gemini as g
+
             _gemini = g
         elif module_name == "qwen" and _qwen is None:
             import protocols.qwen as q
+
             _qwen = q
         elif module_name == "claude" and _claude is None:
             import protocols.claude_web as c
+
             _claude = c
         elif module_name == "scraper" and _scraper is None:
             import protocols.smart_scraper as s
+
             _scraper = s
         elif module_name == "router" and _ai_router is None:
-            from protocols.ai_router import AIOrchestrator, SUPPORTED_PROVIDERS as ROUTER_PROVIDERS
+            from protocols.ai_router import SUPPORTED_PROVIDERS as ROUTER_PROVIDERS
+            from protocols.ai_router import AIOrchestrator
+
             _ai_router = (AIOrchestrator, ROUTER_PROVIDERS)
         elif module_name == "session" and _session_manager is None:
             from auth.session_manager import SessionManager
+
             _session_manager = SessionManager
         return True
     except ImportError as e:
@@ -71,7 +79,15 @@ def _lazy_import(module_name: str):
 def check_apithon() -> Dict[str, bool]:
     """Check which APITHON protocols are available."""
     available = {}
-    for name in ("perplexity", "gemini", "qwen", "claude", "scraper", "router", "session"):
+    for name in (
+        "perplexity",
+        "gemini",
+        "qwen",
+        "claude",
+        "scraper",
+        "router",
+        "session",
+    ):
         available[name] = _lazy_import(name)
     return available
 
@@ -80,15 +96,18 @@ def check_apithon() -> Dict[str, bool]:
 # Tool wrappers — return compatible dicts for OpenManus
 # ═══════════════════════════════════════════
 
-async def perplexity_search(query: str, max_results: int = 5, mode: str = "auto") -> Dict[str, Any]:
+
+async def perplexity_search(
+    query: str, max_results: int = 5, mode: str = "auto"
+) -> Dict[str, Any]:
     """
     Search using Perplexity AI via APITHON protocol.
-    
+
     Args:
         query: Search query string
         max_results: Maximum number of results (1-10)
         mode: Search mode — "auto", "concise", or "research"
-    
+
     Returns:
         Dict with 'results' (list of result dicts) and 'source' str
     """
@@ -96,9 +115,10 @@ async def perplexity_search(query: str, max_results: int = 5, mode: str = "auto"
         # Use the real call_ai_provider from mcp_server
         sys.path.insert(0, APITHON_PATH)
         import importlib
+
         mcp_server = importlib.import_module("mcp_server")
         call_ai_provider = mcp_server.call_ai_provider
-        
+
         result = await call_ai_provider(
             "perplexity",
             query,
@@ -122,32 +142,35 @@ async def ai_research(
 ) -> Dict[str, Any]:
     """
     Multi-provider research using APITHON AI Orchestrator.
-    
+
     Chains queries across available providers (Gemini, Qwen, Claude, Perplexity).
-    
+
     Args:
         prompt: Research query text
         providers: List of providers to use (default: all available)
         delay_ms: Delay between provider calls in ms
-    
+
     Returns:
         Dict with 'results' key mapping provider names to responses
     """
     if not _lazy_import("router"):
         return {"error": "AI Router not available", "results": {}}
-    
+
     try:
         # Import the live call_ai_provider and sessions from mcp_server
         sys.path.insert(0, APITHON_PATH)
         import importlib
+
         mcp_server = importlib.import_module("mcp_server")
         sessions = mcp_server.sessions
         call_ai_provider = mcp_server.call_ai_provider
-        
+
         if _ai_router is None:
             return {"error": "AI Router not initialized", "results": {}}
         AIOrchestrator = _ai_router[0]
-        orchestrator = AIOrchestrator(sessions=sessions, provider_caller=call_ai_provider)
+        orchestrator = AIOrchestrator(
+            sessions=sessions, provider_caller=call_ai_provider
+        )
         result = await orchestrator.research(
             prompt,
             providers=providers,
@@ -162,21 +185,21 @@ async def ai_research(
 async def web_scrape(url: str, use_vision: bool = False) -> Dict[str, Any]:
     """
     Scrape a webpage using APITHON SmartWebScraper.
-    
+
     Args:
         url: URL to scrape
         use_vision: Whether to capture a screenshot for vision-based parsing
-    
+
     Returns:
         Dict with 'content', 'title', 'screenshot' (if use_vision)
     """
     if not _lazy_import("scraper"):
         return {"error": "Smart scraper not available"}
-    
+
     try:
         scraper = _scraper.SmartWebScraper()
         result = await scraper.scrape(url, needs_vision=use_vision)
-        
+
         output = {
             "url": url,
             "content": getattr(result, "content", str(result)),
