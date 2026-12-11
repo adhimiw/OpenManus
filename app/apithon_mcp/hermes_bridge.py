@@ -7,10 +7,11 @@ This module provides:
 """
 
 import os
-import sys
 import subprocess
+import sys
 from pathlib import Path
 from typing import Optional
+
 
 # Project root
 OPENMANUS_ROOT = Path(os.path.expanduser("~/projects/OpenManus"))
@@ -23,42 +24,44 @@ DASHBOARD_PORT = 8891
 
 class SetoAgent:
     """Hermes-compatible wrapper around SetoManus.
-    
+
     Usage:
         from app.apithon_mcp.hermes_bridge import SetoAgent
         agent = SetoAgent()
         result = await agent.query("research quantum computing")
     """
-    
+
     def __init__(self):
         self._agent = None
-    
+
     @property
     def agent(self):
         if self._agent is None:
             sys.path.insert(0, str(OPENMANUS_ROOT))
             # Suppress noisy logs
             import logging
+
             logging.getLogger("app.logger").setLevel(logging.WARNING)
             from app.agent.seto import SetoManus
             from app.tool import ToolCollection
+
             self._agent = SetoManus(available_tools=ToolCollection())
         return self._agent
-    
+
     async def query(self, prompt: str, timeout: int = 180) -> str:
         """Run a research query through SetoManus.
-        
+
         Returns the agent's response text.
         """
         result = await self.agent.run(prompt)
         return result
-    
+
     def check_ready(self) -> dict:
         """Quick health check without starting full agent."""
         try:
             sys.path.insert(0, str(OPENMANUS_ROOT))
             from app.apithon_mcp.bridge import check_apithon
-            import app.logger
+
             status = check_apithon()
             ready = [k for k, v in status.items() if v]
             return {
@@ -78,22 +81,22 @@ _dashboard_process: Optional[subprocess.Popen] = None
 
 def start_seto_dashboard(port: int = DASHBOARD_PORT) -> dict:
     """Launch Seto dashboard as a background process.
-    
+
     Returns status dict with pid and url.
     """
     global _dashboard_process
-    
+
     if _dashboard_process and _dashboard_process.poll() is None:
         return {
             "status": "already running",
             "pid": _dashboard_process.pid,
             "url": f"http://localhost:{port}",
         }
-    
+
     env = os.environ.copy()
     env["PYTHONPATH"] = f"{OPENMANUS_ROOT}:{env.get('PYTHONPATH', '')}"
     env["DASHBOARD_PORT"] = str(port)
-    
+
     _dashboard_process = subprocess.Popen(
         [sys.executable, str(DASHBOARD_SCRIPT)],
         env=env,
@@ -101,7 +104,7 @@ def start_seto_dashboard(port: int = DASHBOARD_PORT) -> dict:
         stderr=subprocess.PIPE,
         cwd=str(OPENMANUS_ROOT),
     )
-    
+
     return {
         "status": "started",
         "pid": _dashboard_process.pid,
